@@ -234,6 +234,7 @@ function renderSvg(contract: string, info: TokenInfo): string {
       <stop stop-color="#9ef0bb"/><stop offset="1" stop-color="#a6f7c5"/>
     </linearGradient>
   </defs>
+  <rect width="1200" height="630" fill="#090e0b"/>
   <rect x="18" y="13" width="1164" height="604" rx="39" fill="#0b100d" stroke="#667069" stroke-width="2"/>
   <g clip-path="url(#cardClip)">
     <rect x="18" y="13" width="1164" height="604" fill="url(#bg)"/>
