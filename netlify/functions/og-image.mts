@@ -226,7 +226,7 @@ function renderSvg(contract: string, info: TokenInfo): string {
       <path d="M35 0H0V35" fill="none" stroke="#385042" stroke-opacity=".31" stroke-width="1"/>
     </pattern>
     <filter id="blur"><feGaussianBlur stdDeviation="17"/></filter>
-    <clipPath id="cardClip"><rect x="18" y="13" width="1164" height="604" rx="39"/></clipPath>
+    <clipPath id="cardClip"><rect width="1200" height="630"/></clipPath>
     <linearGradient id="button" x1="0" x2="1">
       <stop stop-color="#a2f2c0"/><stop offset="1" stop-color="#8ce8ab"/>
     </linearGradient>
@@ -234,11 +234,9 @@ function renderSvg(contract: string, info: TokenInfo): string {
       <stop stop-color="#9ef0bb"/><stop offset="1" stop-color="#a6f7c5"/>
     </linearGradient>
   </defs>
-  <rect width="1200" height="630" fill="#090e0b"/>
-  <rect x="18" y="13" width="1164" height="604" rx="39" fill="#0b100d" stroke="#667069" stroke-width="2"/>
   <g clip-path="url(#cardClip)">
-    <rect x="18" y="13" width="1164" height="604" fill="url(#bg)"/>
-    <rect x="18" y="13" width="1164" height="604" fill="url(#grid)"/>
+    <rect width="1200" height="630" fill="url(#bg)"/>
+    <rect width="1200" height="630" fill="url(#grid)"/>
     <g filter="url(#blur)" opacity=".5">
       <ellipse cx="60" cy="36" rx="45" ry="20" fill="#74d891" transform="rotate(-45 60 36)"/>
       <ellipse cx="1120" cy="52" rx="42" ry="22" fill="#dce1dd" transform="rotate(-45 1120 52)"/>
@@ -271,7 +269,6 @@ function renderSvg(contract: string, info: TokenInfo): string {
     <circle cx="1088" cy="529" r="27" fill="#111a14"/>
     <path d="M1075 529h25m-11-11 11 11-11 11" fill="none" stroke="#f5f7f5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
-  <rect x="18" y="13" width="1164" height="604" rx="39" fill="none" stroke="#657068" stroke-width="2"/>
 </svg>`
 }
 
