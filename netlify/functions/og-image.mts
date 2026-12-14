@@ -1,4 +1,5 @@
 import { Resvg } from '@resvg/resvg-js'
+import opentype from 'opentype.js'
 import { FONTS } from './og-image-fonts.mjs'
 
 const EVM = /^0x[a-fA-F0-9]{40}$/
@@ -10,17 +11,121 @@ interface TokenInfo {
   logoDataUri: string
 }
 
-function xmlEsc(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;')
+type Font = InstanceType<typeof opentype.Font>
+
+const fontCache = new Map<number, Font>()
+
+function getFont(weight: number): Font {
+  const cached = fontCache.get(weight)
+  if (cached) return cached
+  const entry = FONTS.find((f: { weight: number }) => f.weight === weight) || FONTS[0]
+  const bytes = Buffer.from(entry.base64, 'base64')
+  const arrayBuffer = bytes.buffer.slice(
+    bytes.byteOffset,
+    bytes.byteOffset + bytes.byteLength,
+  ) as ArrayBuffer
+  const font = opentype.parse(arrayBuffer)
+  fontCache.set(weight, font)
+  return font
 }
 
 function short(value: string, a = 4, b = 4): string {
   return value.length > a + b + 3 ? `${value.slice(0, a)}…${value.slice(-b)}` : value
+}
+
+function measure(font: Font, text: string, size: number, letterSpacing = 0): number {
+  if (!text) return 0
+  const chars = Array.from(text)
+  if (letterSpacing === 0) return font.getAdvanceWidth(text, size)
+  const base = font.getAdvanceWidth(text, size)
+  return base + letterSpacing * Math.max(0, chars.length - 1)
+}
+
+function textPath(
+  font: Font,
+  text: string,
+  x: number,
+  y: number,
+  size: number,
+  letterSpacing = 0,
+): string {
+  if (!text) return ''
+  if (letterSpacing === 0) {
+    return font.getPath(text, x, y, size).toPathData(2)
+  }
+  const parts: string[] = []
+  let cx = x
+  for (const ch of Array.from(text)) {
+    const w = font.getAdvanceWidth(ch, size)
+    parts.push(font.getPath(ch, cx, y, size).toPathData(2))
+    cx += w + letterSpacing
+  }
+  return parts.join(' ')
+}
+
+function textSvg(
+  weight: number,
+  text: string,
+  x: number,
+  y: number,
+  size: number,
+  fill: string,
+  letterSpacing = 0,
+): string {
+  const d = textPath(getFont(weight), text, x, y, size, letterSpacing)
+  if (!d) return ''
+  return `<path d="${d}" fill="${fill}"/>`
+}
+
+function wrapWords(font: Font, text: string, size: number, maxWidth: number): string[] {
+  const words = text.split(/\s+/).filter(Boolean)
+  const lines: string[] = []
+  let line = ''
+  for (const word of words) {
+    const candidate = line ? `${line} ${word}` : word
+    if (measure(font, candidate, size) <= maxWidth) {
+      line = candidate
+      continue
+    }
+    if (line) lines.push(line)
+    if (measure(font, word, size) <= maxWidth) {
+      line = word
+    } else {
+      let clipped = word
+      while (clipped.length > 1 && measure(font, `${clipped}…`, size) > maxWidth) {
+        clipped = clipped.slice(0, -1)
+      }
+      lines.push(`${clipped}…`)
+      line = ''
+    }
+  }
+  if (line) lines.push(line)
+  return lines
+}
+
+function fitTitle(font: Font, title: string, maxWidth: number): { lines: string[]; size: number } {
+  for (const size of [66, 58, 50, 42]) {
+    const lines = wrapWords(font, title, size, maxWidth)
+    if (lines.length <= 3) return { lines, size }
+  }
+  return { lines: wrapWords(font, title, 42, maxWidth).slice(0, 3), size: 42 }
+}
+
+async function fetchLogo(url: string): Promise<string> {
+  try {
+    const res = await fetch(url, {
+      signal: AbortSignal.timeout(4500),
+      headers: { 'user-agent': 'Mozilla/5.0 (compatible; og-image/1.0)' },
+    })
+    if (!res.ok) return ''
+    const type = res.headers.get('content-type') || ''
+    if (!type.startsWith('image/')) return ''
+    const buffer = await res.arrayBuffer()
+    if (buffer.byteLength === 0 || buffer.byteLength > 3_000_000) return ''
+    return `data:${type.split(';')[0]};base64,${Buffer.from(buffer).toString('base64')}`
+  } catch {
+    return ''
+  }
 }
 
 async function resolveToken(contract: string): Promise<TokenInfo> {
@@ -43,9 +148,7 @@ async function resolveToken(contract: string): Promise<TokenInfo> {
         .sort((a: any, b: any) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0))
       const pair = pairs[0]
       if (pair) {
-        const token = same(pair.baseToken?.address, contract)
-          ? pair.baseToken
-          : pair.quoteToken
+        const token = same(pair.baseToken?.address, contract) ? pair.baseToken : pair.quoteToken
         info.name = token?.name || info.name
         info.symbol = token?.symbol || info.symbol
         const imageUrl = pair.info?.imageUrl
@@ -60,86 +163,63 @@ async function resolveToken(contract: string): Promise<TokenInfo> {
   return info
 }
 
-async function fetchLogo(url: string): Promise<string> {
-  try {
-    const res = await fetch(url, {
-      signal: AbortSignal.timeout(4500),
-      headers: { 'user-agent': 'Mozilla/5.0 (compatible; og-image/1.0)' },
-    })
-    if (!res.ok) return ''
-    const type = res.headers.get('content-type') || ''
-    if (!type.startsWith('image/')) return ''
-    const buffer = await res.arrayBuffer()
-    if (buffer.byteLength === 0 || buffer.byteLength > 3_000_000) return ''
-    return `data:${type.split(';')[0]};base64,${Buffer.from(buffer).toString('base64')}`
-  } catch {
-    return ''
-  }
-}
-
-function wrapText(text: string, fontSize: number, maxWidth: number, boldFactor: number): string[] {
-  const charWidth = fontSize * boldFactor
-  const maxChars = Math.max(8, Math.floor(maxWidth / charWidth))
-  const words = text.split(/\s+/)
-  const lines: string[] = []
-  let line = ''
-  for (const word of words) {
-    const candidate = line ? `${line} ${word}` : word
-    if (candidate.length <= maxChars) {
-      line = candidate
-    } else {
-      if (line) lines.push(line)
-      line = word.length > maxChars ? word.slice(0, maxChars - 1) + '…' : word
-    }
-  }
-  if (line) lines.push(line)
-  return lines
-}
-
-function fitTitle(title: string, maxWidth: number): { lines: string[]; size: number } {
-  for (const size of [66, 58, 50, 42]) {
-    const lines = wrapText(title, size, maxWidth, 0.56)
-    if (lines.length <= 3) return { lines, size }
-  }
-  return { lines: wrapText(title, 42, maxWidth, 0.56).slice(0, 3), size: 42 }
-}
-
 function logoSvg(info: TokenInfo): string {
   const x = 714
   const y = 78
   const size = 376
+  const cx = x + size / 2
+  const cy = y + size / 2
+  const r = size / 2
   if (info.logoDataUri) {
     return `
-  <clipPath id="logoClip"><rect x="${x}" y="${y}" width="${size}" height="${size}" rx="42"/></clipPath>
+  <clipPath id="logoClip"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath>
   <g clip-path="url(#logoClip)">
     <rect x="${x}" y="${y}" width="${size}" height="${size}" fill="#0d0f0d"/>
     <image x="${x}" y="${y}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid slice" href="${info.logoDataUri}"/>
   </g>
-  <rect x="${x}" y="${y}" width="${size}" height="${size}" rx="42" fill="none" stroke="#2e332e" stroke-width="2"/>`
+  <circle cx="${cx}" cy="${cy}" r="${r - 1}" fill="none" stroke="#2e332e" stroke-width="2"/>`
   }
-  const letter = xmlEsc((info.symbol || 'T').trim().charAt(0).toUpperCase() || 'T')
+  const font = getFont(800)
+  const letter = ((info.symbol || 'T').trim().charAt(0).toUpperCase() || 'T')
+  const fontSize = 160
+  const probe = font.getPath(letter, 0, 0, fontSize)
+  const bb = probe.getBoundingBox()
+  const dx = cx - (bb.x1 + bb.x2) / 2
+  const dy = cy - (bb.y1 + bb.y2) / 2
+  const d = font.getPath(letter, dx, dy, fontSize).toPathData(2)
   return `
-  <rect x="${x}" y="${y}" width="${size}" height="${size}" rx="42" fill="#86efac"/>
-  <text x="${x + size / 2}" y="${y + size / 2 + 66}" text-anchor="middle" font-family="Inter" font-weight="800" font-size="160" fill="#052612">${letter}</text>`
+  <circle cx="${cx}" cy="${cy}" r="${r}" fill="#86efac"/>
+  <path d="${d}" fill="#052612"/>`
 }
 
 function renderSvg(contract: string, info: TokenInfo): string {
   const maxWidth = 560
+  const titleFont = getFont(800)
+  const descFont = getFont(500)
   const title = `${info.name} — Hold & Earn`
-  const fitted = fitTitle(title, maxWidth)
+  const fitted = fitTitle(titleFont, title, maxWidth)
   const titleLines = fitted.lines
   const titleSize = fitted.size
   const titleLineHeight = Math.round(titleSize * 1.14)
   const titleTop = 232
 
-  const descLines = wrapText(
+  const descLines = wrapWords(
+    descFont,
     `Check your estimated $${info.symbol} reward allocation.`,
     27,
     maxWidth,
-    0.52,
   ).slice(0, 2)
 
   const descTop = titleTop + titleLineHeight * (titleLines.length - 1) + 64
+
+  const titleSvg = titleLines
+    .map((line, i) =>
+      textSvg(800, line, 112, titleTop + titleLineHeight * i, titleSize, '#ffffff', -2),
+    )
+    .join('\n  ')
+  const descSvg = descLines
+    .map((line, i) => textSvg(500, line, 112, descTop + 38 * i, 27, '#9c9c9c'))
+    .join('\n  ')
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
   <defs>
@@ -159,25 +239,11 @@ function renderSvg(contract: string, info: TokenInfo): string {
   <rect width="1200" height="630" fill="url(#bg)"/>
   <rect width="1200" height="630" fill="url(#glowTop)"/>
   <rect width="1200" height="630" fill="url(#glowBottom)"/>
-  <text x="112" y="132" font-family="Inter" font-weight="800" font-size="19" letter-spacing="5" fill="#86efac">HOLD &amp; EARN</text>
-  ${titleLines
-    .map(
-      (line, i) =>
-        `<text x="112" y="${titleTop + titleLineHeight * i}" font-family="Inter" font-weight="800" font-size="${titleSize}" letter-spacing="-2" fill="#ffffff">${xmlEsc(line)}</text>`,
-    )
-    .join('\n  ')}
-  ${descLines
-    .map(
-      (line, i) =>
-        `<text x="112" y="${descTop + 38 * i}" font-family="Inter" font-weight="500" font-size="27" fill="#9c9c9c">${xmlEsc(line)}</text>`,
-    )
-    .join('\n  ')}
-  <text x="112" y="556" font-family="Inter" font-weight="500" font-size="20" fill="#8a8a8a">${xmlEsc(`Contract ${short(contract, 10, 6)} · rewards pool live`)}</text>${logoSvg(info)}
+  ${textSvg(800, 'HOLD & EARN', 112, 132, 19, '#86efac', 5)}
+  ${titleSvg}
+  ${descSvg}
+  ${textSvg(500, `Contract ${short(contract, 10, 6)} · rewards pool live`, 112, 556, 20, '#8a8a8a')}${logoSvg(info)}
 </svg>`
-}
-
-function fontBuffers(): Buffer[] {
-  return FONTS.map((font: { base64: string }) => Buffer.from(font.base64, 'base64'))
 }
 
 export default async (req: Request) => {
@@ -200,9 +266,8 @@ export default async (req: Request) => {
     const resvg = new Resvg(svg, {
       fitTo: { mode: 'width', value: 1200 },
       font: {
-        loadSystemFonts: true,
-        fontBuffers: fontBuffers(),
-        defaultFontFamily: 'Inter',
+        loadSystemFonts: false,
+        fontBuffers: [],
       },
     })
     const png = resvg.render().asPng()
