@@ -1,0 +1,47 @@
+/* Pump.fun visual language. Existing layout, spacing and breakpoints stay in index.html. */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;650;700;750;800;900&display=swap');
+:root{--bg:#000;--panel:#111113;--soft:#1b1b1e;--line:#27272b;--text:#ededef;--muted:#9b9ba2;--green:#86efac;--danger:#f87171;font-family:Geist,Arial,sans-serif}
+body{color:var(--text)}
+.header{background:rgba(0,0,0,.96);border-bottom-color:#1f1f23;backdrop-filter:blur(16px)}
+.brand{border-right-color:var(--line)}
+.desktop-nav a{color:#9b9ba2;font-weight:600;border-radius:6px}
+.desktop-nav a:hover,.icon-btn:hover,.text-btn:hover{background:#17171a;color:#ededef}
+.header-actions .connectAndClaim,.mobile-actions .connectAndClaim,.allocation .connectAndClaim{background:var(--green);color:#052e16;border-color:var(--green);border-radius:8px;font-weight:650}
+.header-actions .connectAndClaim:hover,.check-btn:hover,.allocation .connectAndClaim:hover{background:#a7f3c1}
+.mobile-menu{background:#000}.mobile-menu a{color:var(--text)}.mobile-actions button{border-color:var(--line);border-radius:8px;background:#17171a}
+.hero:before{background:radial-gradient(circle,rgba(134,239,172,.055),transparent 68%)}
+.eyebrow{border-color:#2a3c30;background:#101b14;color:#86efac;border-radius:6px;font-weight:600}
+h1{font-weight:750;letter-spacing:-.055em}h1 .outline{color:var(--green);-webkit-text-stroke:0}
+.lead,.hero-points{color:#9b9ba2}
+.checker{background:#303036;border-radius:12px;box-shadow:none}
+.checker-inner{background:#0d0d0f;border-radius:11px}
+.checker-inner:after{background:transparent}
+.token-name{font-weight:650}.token-logo{border-color:#303036;background:#18181b}
+.chain-pill{border-color:#303036;background:#19191c;color:#b5b5bc;border-radius:4px}
+.contract-note{border-color:#27272b;background:#17171a;color:#9b9ba2;border-radius:6px}
+.checker-label{color:#d4d4d8;font-weight:500}
+.address-input{background:#17171a;border-color:#303036;border-radius:8px;color:#ededef}
+.address-input::placeholder{color:#71717a}.address-input:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(134,239,172,.12)}
+.checker-actions button{border-radius:8px;font-weight:650}
+.check-btn{background:var(--green);color:#052e16}
+.checker-actions .connectAndClaim{background:#1b1b1e;border-color:#343439;color:#ededef}
+.checker-actions .connectAndClaim:hover{background:#27272b}
+.security-line,.preview-note{color:#9b9ba2}
+.verification,.allocation{background:#0d0d0f}.allocation-card{background:#17171a;border-color:var(--line);border-radius:8px}
+.scanner-core{background:var(--green)}.scanner:before{border-right-color:#4c9567}
+.section h2{font-weight:700;letter-spacing:-.04em}
+.pool-card,.step-card,.trust-card{background:#0d0d0f;border-color:var(--line);border-radius:12px}
+.pool-track{background:#242428}.pool-fill{background:var(--green);box-shadow:none}
+.time-box{background:#17171a;border-color:var(--line);border-radius:6px}
+.rewards{background:#000;border-color:#202024}.table-shell{background:#0d0d0f;border-radius:12px}
+.table-meta{background:#111113}.reward-table th{color:#9b9ba2;font-weight:500;letter-spacing:.04em}
+.reward-table td{border-color:#232327;color:#c8c8ce}.reward-table tr:hover{background:#17171a}
+.chain-icon{background:#1b1b1e;border-color:#303036;border-radius:6px}
+.time-cell{color:#9b9ba2!important}.table-fade:after{background:linear-gradient(transparent,#0d0d0f)}
+.step-card p,.trust-item,.footer-links{color:#9b9ba2}.step-card:after{color:#1a1a1e}
+.shield{background:#17171a;border-color:#303036;border-radius:24px;box-shadow:none}
+.orbit{border-color:#27272b}.toast{background:#17171a;border-color:#343439;border-radius:8px}
+.site-preloader{background:#000}.preloader-meta,.preloader-copy span{color:#9b9ba2}
+.bottom-nav{background:rgba(0,0,0,.98);border-top-color:#27272b}.bottom-nav .active{color:var(--green)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--green);outline-offset:4px}
+@media(max-width:720px){.checker{border-radius:12px}.checker-inner{border-radius:11px}.allocation .connectAndClaim{border-radius:8px}.table-shell{border-radius:0}.bottom-nav a,.bottom-nav button{color:#9b9ba2}.bottom-nav .active{color:var(--green)}}
