@@ -63,7 +63,7 @@ export default async (req: Request, context: Context) => {
   const title = `${token.name} — Hold & Earn`
   const description = `Check your estimated $${token.symbol} reward allocation.`
   const ogUrl = `${url.origin}/?${url.searchParams.toString()}`
-  const ogImage = `${url.origin}/og-image?contract=${encodeURIComponent(contract)}&v=2`
+  const ogImage = `${url.origin}/og-image?contract=${encodeURIComponent(contract)}&v=3`
 
   const block = [
     '<meta property="og:type" content="website">',
