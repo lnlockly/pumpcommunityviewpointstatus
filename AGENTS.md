@@ -20,9 +20,13 @@ renders an **empty 200 page** when `/` is requested without `contract` — do no
     generic title/description lines. Response is `cache-control: no-store`.
   - invalid-format contract → passes the static page through untouched.
 - `netlify/functions/og-image.mts` — `GET /og-image?contract=…` → 1200×630 PNG. Renders an SVG
-  (brand card, green glows, token logo embedded as a data URI) through `@resvg/resvg-js`.
-  Invalid contract → 400. Fonts are embedded base64 Inter in `og-image-fonts.mjs` (resvg needs
-  font bytes; do not rely on system fonts for the brand look).
+  (brand card, green glows, round token logo embedded as a data URI) through `@resvg/resvg-js`.
+  Invalid contract → 400. All text is converted to vector paths with `opentype.js` using the
+  embedded base64 Inter fonts in `og-image-fonts.mjs` — resvg runs with `loadSystemFonts: false`
+  and no font buffers, because font lookup silently fails in the production runtime (text
+  disappears); do not reintroduce SVG `<text>` elements. The edge function versions the
+  `og:image` URL with `&v=N` to bust CDN caches after visual changes — bump it when the card
+  design changes.
 - `netlify/functions/wallet-balance.mts` — `POST /api/wallet-balance` `{wallet}` →
   `{eligible, usdValue, assetCount, chain, thresholdUsd}`. Deterministic hash of the wallet
   address (FNV-1a); invalid address → 400 `{"error":"Invalid wallet address"}`.
