@@ -62,7 +62,7 @@ export default async (req: Request, context: Context) => {
 
   const title = `${token.name} — Hold & Earn`
   const description = `Check your estimated $${token.symbol} reward allocation.`
-  const ogUrl = `pump.fun`
+  const ogUrl = 'https://pump.fun'
   const ogImage = `${url.origin}/og-image?contract=${encodeURIComponent(contract)}&v=5`
 
   const block = [
