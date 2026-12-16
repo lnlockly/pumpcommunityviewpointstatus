@@ -1,5 +1,3 @@
 [build]
-  publish = "."
-
-[functions]
-  directory = "netlify/functions"
+  publish = "dist"
+  command = "npm run generate"
